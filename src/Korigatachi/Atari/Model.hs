@@ -14,16 +14,14 @@ module Korigatachi.Atari.Model where
 import Data.Bits (Bits (bit, (.|.)), testBit)
 import Data.Finite (finite)
 import Data.List as List
-import Data.Vector.Sized ((//))
-import Data.Word (Word8)
-import Prelude hiding (break)
-
 import Data.Map.Strict qualified as Map
 import Data.Text qualified as T
+import Data.Vector.Sized ((//))
 import Data.Vector.Sized qualified as Sized
-
+import Data.Word (Word8)
 import Korigatachi.Atari.Types
 import Korigatachi.Types as K
+import Prelude hiding (break)
 
 -- | An Atari with nothing. Every register is 0'd out.
 emptyAtari :: Atari
@@ -84,11 +82,11 @@ advanceTV cyclesToAdvance television =
       (advFrame, remFrame) = advanced `quotRem` 19912 -- 262 * 76
       (advLine, advHPos) = remFrame `quotRem` 76 -- 76
    in TV
-        { frame = advFrame
-        , section = television.section -- TODO: Actually update the section.
-        , line = advLine
-        , hPos = advHPos
-        , region = television.region -- Imagine changing the region of a console while it's on.
+        { frame = advFrame,
+          section = television.section, -- TODO: Actually update the section.
+          line = advLine,
+          hPos = advHPos,
+          region = television.region -- Imagine changing the region of a console while it's on.
         }
 
 emptyPIA :: PIA
@@ -164,14 +162,14 @@ emptyRegisters = Registers 0 0 0
 flagsToWord8 :: Flags -> Word8
 flagsToWord8
   Flags
-    { negative
-    , overflow
-    , ignored
-    , break
-    , decimal
-    , interrupt
-    , zero
-    , carry
+    { negative,
+      overflow,
+      ignored,
+      break,
+      decimal,
+      interrupt,
+      zero,
+      carry
     } =
     let bitBool False _ = 0
         bitBool True x = bit x
@@ -187,14 +185,14 @@ flagsToWord8
 word8ToFlags :: Word8 -> Flags
 word8ToFlags w8 =
   Flags
-    { negative = testBit w8 7
-    , overflow = testBit w8 6
-    , ignored = testBit w8 5
-    , break = testBit w8 4
-    , decimal = testBit w8 3
-    , interrupt = testBit w8 2
-    , zero = testBit w8 1
-    , carry = testBit w8 0
+    { negative = testBit w8 7,
+      overflow = testBit w8 6,
+      ignored = testBit w8 5,
+      break = testBit w8 4,
+      decimal = testBit w8 3,
+      interrupt = testBit w8 2,
+      zero = testBit w8 1,
+      carry = testBit w8 0
     }
 
 allInstructions :: Map.Map Shorthand [Instruction]

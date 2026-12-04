@@ -1,6 +1,7 @@
 module Korigatachi.Assembly.Internal where
-import Data.Word ( Word8, Word16, Word32 )
-import Data.Bits ( Bits(rotateR, (.&.)) )
+
+import Data.Bits (Bits (rotateR, (.&.)))
+import Data.Word (Word16, Word32, Word8)
 
 splitWord16 :: Word16 -> (Word8, Word8) -- Little-endian, (LL, HH)
 splitWord16 w16 =

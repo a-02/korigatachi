@@ -8,19 +8,17 @@ module Korigatachi.Assembly.Instruction.TH where
 
 import Data.Function ((&))
 import Data.List (intersect, nub, sort)
-import Language.Haskell.TH
--- import Language.Haskell.TH.Quote
-import Language.Haskell.TH.Syntax (addModFinalizer, lift)
-
 import Data.Map qualified as Map
 import Data.Text qualified as T
-
 import Korigatachi.Assembly.Control qualified as K
 import Korigatachi.Assembly.Internal qualified as K
 import Korigatachi.Atari.Model qualified as K
 import Korigatachi.Control qualified as K
 import Korigatachi.Monad qualified as K
 import Korigatachi.Types qualified as K
+import Language.Haskell.TH
+-- import Language.Haskell.TH.Quote
+import Language.Haskell.TH.Syntax (addModFinalizer, lift)
 
 instructions :: Q [Dec]
 instructions = concat <$> traverse instructionSplice (Map.toList K.allInstructions)
@@ -64,8 +62,8 @@ instructionSplice (sh, insList) = do
     False -> do
       addModFinalizer $ putDoc (DeclDoc fnName) docString
       sequence
-        [ sigD fnName [t|K.Assembly ()|]
-        , valD (varP fnName) (normalB [|K.append $ K.Instruct $shE K.Implied|]) []
+        [ sigD fnName [t|K.Assembly ()|],
+          valD (varP fnName) (normalB [|K.append $ K.Instruct $shE K.Implied|]) []
         ]
     True -> do
       addModFinalizer $ putDoc (DeclDoc fnName) docString
@@ -94,15 +92,15 @@ instructionSplice (sh, insList) = do
                 K.append $ K.Instruct $shE (K.Unresolved $(varE e))
               |]
       sequence
-        [ sigD fnName [t|K.ASMArg $(varT (mkName "a")) -> K.Assembly ()|]
-        , -- asm :: K.ASMArg a -> K.Assembly ()
+        [ sigD fnName [t|K.ASMArg $(varT (mkName "a")) -> K.Assembly ()|],
+          -- asm :: K.ASMArg a -> K.Assembly ()
           funD
             fnName
-            [ byteClause
-            , wordClause
-            , clause [conP 'K.AALong [varP l]] (normalB longBody) []
-            , clause [conP 'K.AAInt [varP i]] (normalB intBody) []
-            , clause [conP 'K.AAExpr [varP e]] (normalB exprBody) []
+            [ byteClause,
+              wordClause,
+              clause [conP 'K.AALong [varP l]] (normalB longBody) [],
+              clause [conP 'K.AAInt [varP i]] (normalB intBody) [],
+              clause [conP 'K.AAExpr [varP e]] (normalB exprBody) []
             ]
         ]
 

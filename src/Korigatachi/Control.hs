@@ -11,7 +11,15 @@ module Korigatachi.Control where
 
 -- korigatachi
 
+-- containers
+
+-- finite-typelits
+
+-- text
+import Data.Text qualified as T
 import Data.Word
+import Korigatachi.Monad as K
+import Korigatachi.Types
 import Numeric (showHex)
 import Optics
 -- sized-vector
@@ -19,16 +27,6 @@ import Optics
 -- base
 
 import Prelude hiding (break)
-
--- containers
-
--- finite-typelits
-
--- text
-import Data.Text qualified as T
-
-import Korigatachi.Monad as K
-import Korigatachi.Types
 
 -- | Write to the writer.
 katteyomi :: T.Text -> T.Text -> Hane i i ()

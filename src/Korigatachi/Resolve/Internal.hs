@@ -1,27 +1,26 @@
-{-# LANGUAGE QualifiedDo #-}
-{-# LANGUAGE OverloadedStrings #-}
 {-# LANGUAGE LambdaCase #-}
 {-# LANGUAGE OrPatterns #-}
+{-# LANGUAGE OverloadedStrings #-}
+{-# LANGUAGE QualifiedDo #-}
+
 module Korigatachi.Resolve.Internal where
 
-import Data.Text qualified as T
-import Korigatachi.Atari.Model qualified as K
-import Korigatachi.Assembly.Internal qualified as K
-import Korigatachi.Control qualified as K
-import Korigatachi.Monad qualified as K
-import Korigatachi.Types qualified as K
 import Control.Applicative
+import Data.Attoparsec.Text qualified as Attoparsec
 import Data.Bits
 import Data.Char (ord)
 import Data.List as List
 import Data.Map qualified as Map
-import Data.Word (Word16, Word8)
-
-import Data.Attoparsec.Text qualified as Attoparsec
-
 import Data.Maybe
+import Data.Monoid (Dual (..), Endo (..))
+import Data.Text qualified as T
 import Data.Tuple (swap)
-import Data.Monoid (Endo(..), Dual (..))
+import Data.Word (Word16, Word8)
+import Korigatachi.Assembly.Internal qualified as K
+import Korigatachi.Atari.Model qualified as K
+import Korigatachi.Control qualified as K
+import Korigatachi.Monad qualified as K
+import Korigatachi.Types qualified as K
 
 parseAsWordHane :: T.Text -> K.Hane K.Resolver K.Resolver Word
 parseAsWordHane text = K.do
@@ -39,52 +38,49 @@ parseAsOperandHane shorthand text =
       case Attoparsec.parseOnly parseExpr text of
         Left _ -> K.log K.Warn "Failed to parse expression!" >> pure K.Implied
         Right tokens -> K.do
-          let
-            resolveToken :: K.Token -> Either T.Text K.Token
-            resolveToken (K.LabelToken labelToken) = maybe (Left "error!") (Right . K.WordToken) $
-              fmap (\(K.Label _ labelValue) -> fromIntegral labelValue) $
-                find (\(K.Label labelName _) -> labelName == labelToken) labels
-            resolveToken token = Right token
-            resolvedTokens :: [K.Token]
-            resolvedTokens = (either (const (K.WordToken 0)) id) . resolveToken <$> tokens
+          let resolveToken :: K.Token -> Either T.Text K.Token
+              resolveToken (K.LabelToken labelToken) =
+                maybe (Left "error!") (Right . K.WordToken)
+                  $ fmap (\(K.Label _ labelValue) -> fromIntegral labelValue)
+                  $ find (\(K.Label labelName _) -> labelName == labelToken) labels
+              resolveToken token = Right token
+              resolvedTokens :: [K.Token]
+              resolvedTokens = (either (const (K.WordToken 0)) id) . resolveToken <$> tokens
           case evaluateExpr resolvedTokens of
             Left e -> K.log K.Warn e >> pure K.Implied
             Right x -> pure $ populate am x
 
 evaluateExpr :: [K.Token] -> Either T.Text Word
-evaluateExpr ((K.WordToken word):[]) = Right word
-evaluateExpr ((K.WordToken start):rest) = do
-  let
-    paired [] = Right []
-    paired [_] = Left "ACHIEVEMENT UNLOCKED: "
-    paired (a:b:cs) = ((a,b):) <$> paired cs
-    functionalize (K.InfixOpToken infixOp, K.WordToken wordToken) =
-      Right $ Dual (Endo $ \word -> infixOpFunction infixOp word wordToken)
-    functionalize (_, _) = Left "Malformed expression: consecutive terms."
-  pairs <- paired rest 
+evaluateExpr ((K.WordToken word) : []) = Right word
+evaluateExpr ((K.WordToken start) : rest) = do
+  let paired [] = Right []
+      paired [_] = Left "ACHIEVEMENT UNLOCKED: "
+      paired (a : b : cs) = ((a, b) :) <$> paired cs
+      functionalize (K.InfixOpToken infixOp, K.WordToken wordToken) =
+        Right $ Dual (Endo $ \word -> infixOpFunction infixOp word wordToken)
+      functionalize (_, _) = Left "Malformed expression: consecutive terms."
+  pairs <- paired rest
   fns <- traverse functionalize pairs
   pure $ appEndo (getDual (mconcat fns)) start
 evaluateExpr _ = Left "Malformed: Expression doesn't start with word token at eval step."
 
 parseExpr :: Attoparsec.Parser [K.Token]
 parseExpr =
-  let
-    parseToken = Attoparsec.choice
-      [ K.LabelToken . T.pack <$> (Attoparsec.many1' Attoparsec.letter)
-      , K.WordToken <$> parseWord
-      , K.InfixOpToken <$> parseInfixOpToken
-      ]
-    parseInfixOpToken = Attoparsec.choice
-      [ K.Add <$ (Attoparsec.char '+')
-      , K.Subtract <$ (Attoparsec.char '-')
-      , K.Multiply <$ (Attoparsec.char '*')
-      , K.ShiftLeft <$ (Attoparsec.string "<<")
-      , K.ShiftRight <$ (Attoparsec.string ">>")
-      ]
-  in
-    Attoparsec.many' parseToken <* Attoparsec.endOfInput
-  
-
+  let parseToken =
+        Attoparsec.choice
+          [ K.LabelToken . T.pack <$> (Attoparsec.many1' Attoparsec.letter),
+            K.WordToken <$> parseWord,
+            K.InfixOpToken <$> parseInfixOpToken
+          ]
+      parseInfixOpToken =
+        Attoparsec.choice
+          [ K.Add <$ (Attoparsec.char '+'),
+            K.Subtract <$ (Attoparsec.char '-'),
+            K.Multiply <$ (Attoparsec.char '*'),
+            K.ShiftLeft <$ (Attoparsec.string "<<"),
+            K.ShiftRight <$ (Attoparsec.string ">>")
+          ]
+   in Attoparsec.many' parseToken <* Attoparsec.endOfInput
 
 isOctalDigit :: Char -> Bool
 isOctalDigit c = let w = ord c in w >= 49 && w <= 55
@@ -104,8 +100,8 @@ shiftChar bits nibbles c
   | w >= 48 && w <= 57 = shiftL (fromIntegral (w - 48)) (nibbles * bits)
   | w >= 97 = shiftL (fromIntegral (w - 87)) (nibbles * bits)
   | otherwise = shiftL (fromIntegral (w - 55)) (nibbles * bits)
- where
-  w = ord c
+  where
+    w = ord c
 
 shiftNibble :: (Num a, Bits a) => Int -> Char -> a
 shiftNibble = shiftChar 4
@@ -132,7 +128,7 @@ parseBaseRepresentation =
     <|> (Attoparsec.string "$" *> pure K.Hexadecimal)
     <|> pure K.Decimal
 
-signed :: Num a => Attoparsec.Parser a -> Attoparsec.Parser a
+signed :: (Num a) => Attoparsec.Parser a -> Attoparsec.Parser a
 signed p = (negate <$> (Attoparsec.char '-' *> p)) <|> p
 
 -- | There's a lot of duplication between parseWord8 and parseWord16.
@@ -199,8 +195,8 @@ postfix suffix text =
 
 checkAddressingMode :: K.AddressingMode -> (T.Text -> Bool)
 checkAddressingMode = \case
-  K.AMIndirectX -> liftA2 (||) (circumfix "(" ",x)") (circumfix "("  ",X)")
-  K.AMIndirectY -> liftA2 (||) (circumfix "(" "),y") (circumfix "("  "),Y")
+  K.AMIndirectX -> liftA2 (||) (circumfix "(" ",x)") (circumfix "(" ",X)")
+  K.AMIndirectY -> liftA2 (||) (circumfix "(" "),y") (circumfix "(" "),Y")
   K.AMZeroPageX -> liftA2 (||) (postfix ",x") (postfix ",X")
   K.AMZeroPageY -> liftA2 (||) (postfix ",y") (postfix ",Y")
   K.AMRelative -> const True
@@ -241,8 +237,9 @@ populate am w = case am of
 
 determineAddressingModeByShorthand :: K.Shorthand -> T.Text -> K.AddressingMode
 determineAddressingModeByShorthand sh text =
-  fromMaybe K.AMAbsolute $ List.find (`checkAddressingMode` text) $
-    K.addressingMode <$> (K.allInstructions Map.! sh)
+  fromMaybe K.AMAbsolute
+    $ List.find (`checkAddressingMode` text)
+    $ K.addressingMode <$> (K.allInstructions Map.! sh)
 
 infixOpFunction :: K.InfixOp -> (Word -> Word -> Word)
 infixOpFunction K.Add = (+)

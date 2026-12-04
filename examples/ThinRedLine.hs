@@ -4,17 +4,15 @@
 
 module Main where
 
-import Prelude (IO, ($))
 import Control.Monad (void, (>>))
-
-import Korigatachi.Assembly.Rebind
-
+import Korigatachi qualified as Korigatachi
 import Korigatachi.Assembly.Control
 import Korigatachi.Assembly.Instruction
 import Korigatachi.Assembly.Pattern
+import Korigatachi.Assembly.Rebind
 import Korigatachi.Monad qualified as K
 import Korigatachi.Types
-import Korigatachi qualified as Korigatachi
+import Prelude (IO, ($))
 
 main :: IO ()
 main = do

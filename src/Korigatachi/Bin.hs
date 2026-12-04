@@ -11,25 +11,23 @@
 module Korigatachi.Bin where
 
 import Data.Bits ((.&.))
+import Data.ByteString qualified as BS
 import Data.Foldable (traverse_)
 import Data.List as List
-import Data.Word (Word16, Word8)
-import Prelude hiding (and, read)
-
-import Data.ByteString qualified as BS
 import Data.Map.Strict qualified as Map
-
+import Data.Word (Word16, Word8)
 import Korigatachi.Assembly.Internal qualified as K
 import Korigatachi.Atari.Model qualified as K
 import Korigatachi.Control qualified as K
 import Korigatachi.Monad qualified as K
 import Korigatachi.Types qualified as K
+import Prelude hiding (and, read)
 
 bin :: K.Hane K.Resolver K.Bin ()
 bin = K.do
-  (K.Resolver {..}) <- K.get
+  (K.Resolver{..}) <- K.get
   K.log K.Info "Generating binary..."
-  K.put $ K.Bin {K.binOutput = BS.empty}
+  K.put $ K.Bin{K.binOutput = BS.empty}
   let word12 :: Word16 -> Word16
       word12 = (.&. 0x0FFF)
       splitWord w16 = let (ll, hh) = K.splitWord16 w16 in BS.pack [ll, hh]
@@ -39,24 +37,24 @@ bin = K.do
       genBinary statement = K.do
         case statement of
           K.Org w16 ->
-            K.modify $ \bn@(K.Bin {..}) ->
+            K.modify $ \bn@(K.Bin{..}) ->
               bn
                 { K.binOutput =
                     binOutput
                       <> BS.replicate ((fromIntegral $ word12 w16) - BS.length binOutput) 0xFF
                 }
           K.Long w32 ->
-            K.modify $ \bn@(K.Bin {..}) ->
-              bn {K.binOutput = binOutput <> splitLong w32}
+            K.modify $ \bn@(K.Bin{..}) ->
+              bn{K.binOutput = binOutput <> splitLong w32}
           K.Word w16 ->
-            K.modify $ \bn@(K.Bin {..}) ->
-              bn {K.binOutput = binOutput <> splitWord w16}
+            K.modify $ \bn@(K.Bin{..}) ->
+              bn{K.binOutput = binOutput <> splitWord w16}
           K.Byte w8 ->
-            K.modify $ \bn@(K.Bin {..}) ->
-              bn {K.binOutput = binOutput `BS.snoc` w8}
+            K.modify $ \bn@(K.Bin{..}) ->
+              bn{K.binOutput = binOutput `BS.snoc` w8}
           K.Instruct sh opr ->
-            K.modify $ \bn@(K.Bin {..}) ->
-              bn {K.binOutput = binOutput <> (instructBinary sh opr)}
+            K.modify $ \bn@(K.Bin{..}) ->
+              bn{K.binOutput = binOutput <> (instructBinary sh opr)}
           _ -> pure ()
   traverse_ genBinary resolverStatements
   K.log K.Info "Binary generated. Have a nice day."

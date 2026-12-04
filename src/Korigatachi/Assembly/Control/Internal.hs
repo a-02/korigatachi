@@ -6,10 +6,8 @@
 
 module Korigatachi.Assembly.Control.Internal where
 
-import Data.Word
-
 import Data.Text qualified as T
-
+import Data.Word
 import Korigatachi.Types qualified as K
 
 -- | Hey mom, look! Inaccessible constructors!
@@ -32,19 +30,19 @@ destructTextLike :: K.ASMArg K.TextLike -> T.Text
 destructTextLike = \case
   K.AAExpr e -> e
 
-renderASMArg :: forall t. K.Gukei t => K.ASMArg t -> T.Text
+renderASMArg :: forall t. (K.Gukei t) => K.ASMArg t -> T.Text
 renderASMArg asmArg = case K.gukei @t of
   K.IntTag -> T.show (destructIntLike asmArg)
   K.TextTag -> destructTextLike asmArg
 
-binaryASMOperation
-  :: forall a b
-   . (K.Gukei a, K.Gukei b)
-  => (Word -> Word -> Word)
-  -> T.Text
-  -> K.ASMArg a
-  -> K.ASMArg b
-  -> K.ASMArg (K.ASMBinOp a b)
+binaryASMOperation ::
+  forall a b.
+  (K.Gukei a, K.Gukei b) =>
+  (Word -> Word -> Word) ->
+  T.Text ->
+  K.ASMArg a ->
+  K.ASMArg b ->
+  K.ASMArg (K.ASMBinOp a b)
 binaryASMOperation binOp sym argA argB =
   let textClause = K.AAExpr $ renderASMArg argA <> sym <> renderASMArg argB
    in case (K.gukei @a, K.gukei @b) of

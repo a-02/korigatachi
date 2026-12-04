@@ -1,23 +1,22 @@
+{-# LANGUAGE BinaryLiterals #-}
 {-# LANGUAGE OverloadedStrings #-}
+{-# LANGUAGE PatternSynonyms #-}
 {-# LANGUAGE QualifiedDo #-}
 {-# LANGUAGE RebindableSyntax #-}
-{-# LANGUAGE PatternSynonyms #-}
-{-# LANGUAGE BinaryLiterals #-}
 
 module Main where
 
-import Prelude (IO, ($))
-import Data.Semigroup
 import Control.Monad (void, (>>))
-
-import Korigatachi.Assembly.Rebind
-
+import Data.Semigroup
+import Korigatachi qualified as Korigatachi
 import Korigatachi.Assembly.Control
 import Korigatachi.Assembly.Instruction
 import Korigatachi.Assembly.Pattern
+import Korigatachi.Assembly.Rebind
 import Korigatachi.Monad qualified as K
 import Korigatachi.Types as K
-import Korigatachi qualified as Korigatachi
+import Prelude (IO, ($))
+
 {--
 
 ;---------------------------------------------------------------------------
@@ -35,7 +34,7 @@ import Korigatachi qualified as Korigatachi
 ; -----------------------------------------------------------------------------
 
 --}
--- 
+--
 main :: IO ()
 main = do
   void $ Korigatachi.render clock
@@ -93,42 +92,40 @@ clock = K.do
   word "start"
   word "start"
 
-
 -- RAM
 
 pattern TEMP :: K.ASMArg K.TextLike
 pattern TEMP = "$80"
- 
+
 pattern SECS :: K.ASMArg K.TextLike
 pattern SECS = "$82"
- 
+
 pattern MINS :: K.ASMArg K.TextLike
 pattern MINS = "$83"
- 
+
 pattern HOURS :: K.ASMArg K.TextLike
 pattern HOURS = "$84"
- 
+
 pattern JOYDEL :: K.ASMArg K.TextLike
 pattern JOYDEL = "$85"
- 
+
 pattern JOY1ST :: K.ASMArg K.TextLike
 pattern JOY1ST = "$86"
- 
+
 pattern SPRITEA :: K.ASMArg K.TextLike
 pattern SPRITEA = "$87"
- 
+
 pattern SPRITEB :: K.ASMArg K.TextLike
 pattern SPRITEB = "$8F"
- 
+
 pattern RMINS :: K.ASMArg K.TextLike
 pattern RMINS = "$97"
- 
+
 pattern RHOURS :: K.ASMArg K.TextLike
 pattern RHOURS = "$98"
- 
+
 pattern FRAMES :: K.ASMArg K.TextLike
 pattern FRAMES = "$99"
- 
 
 start :: Assembly ()
 start = K.do
@@ -226,7 +223,7 @@ min5 = K.do
   bpl "min5"
   lda "#$32"
   jmp "minload"
-  
+
 min4 :: Assembly ()
 min4 = K.do
   label "min4"
@@ -237,7 +234,7 @@ min4 = K.do
   bpl "min4"
   lda "#$28"
   jmp "minload"
-  
+
 min3 :: Assembly ()
 min3 = K.do
   label "min3"
@@ -259,7 +256,7 @@ min2 = K.do
   bpl "min2"
   lda "#$14"
   jmp "minload"
-  
+
 min1 :: Assembly ()
 min1 = K.do
   label "min1"
@@ -284,7 +281,7 @@ minload = K.do
   lda "numblk+1,x"
   sta "TEMP+1:"
   ldy "#$06"
-  
+
 msload :: Assembly ()
 msload = K.do
   label "msload"
@@ -368,7 +365,7 @@ hsload = K.do
 numblk :: Assembly ()
 numblk = K.do
   label "numblk"
-  word "zeros" 
+  word "zeros"
   word "ones"
   word "twos"
   word "threes"
@@ -540,7 +537,7 @@ now3 = K.do
   sta JOYDEL
   dec MINS
   jmp "oscan"
-  
+
 right :: Assembly ()
 right = K.do
   label "right"
@@ -562,7 +559,7 @@ now4 = K.do
   sta JOY1ST
   sta JOYDEL
   inc MINS
-  
+
 oscan :: Assembly ()
 oscan = K.do
   lda INTIM
@@ -657,7 +654,7 @@ sevens = K.do
   byte 0b00100001
   byte 0b00100001
   byte 0b11100111
-  
+
 eights :: Assembly ()
 eights = K.do
   label "eights"
@@ -679,4 +676,3 @@ nines = K.do
   byte 0b10100101
   byte 0b10100101
   byte 0b11100111
-  

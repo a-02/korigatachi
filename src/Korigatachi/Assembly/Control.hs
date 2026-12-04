@@ -8,15 +8,13 @@
 
 module Korigatachi.Assembly.Control where
 
-import Prelude hiding (and, read)
-
 import Data.Sequence qualified as Seq
-
 import Korigatachi.Assembly.Control.Internal qualified as K
 import Korigatachi.Assembly.Internal qualified as K
 import Korigatachi.Control qualified as K
 import Korigatachi.Monad qualified as K
 import Korigatachi.Types qualified as K
+import Prelude hiding (and, read)
 
 append :: K.Statement -> K.Assembly ()
 append statement =
@@ -38,13 +36,13 @@ This is pretty inefficient manual recursion. Seek better alternatives!
 rep :: K.ASMArg K.IntLike -> K.Hane i i () -> K.Hane i i ()
 rep asmArg hane =
   go hane (K.destructIntLike asmArg)
- where
-  go h i =
-    case i of
-      0 -> pure ()
-      _ -> K.do
-        h
-        go h (i Prelude.- 1)
+  where
+    go h i =
+      case i of
+        0 -> pure ()
+        _ -> K.do
+          h
+          go h (i Prelude.- 1)
 
 {- | Place the program counter at a certain value.
 This is traditionally 0xF000. It is unadvised to change the org unless you really know what you're doing.

@@ -1,8 +1,10 @@
 {-# LANGUAGE DataKinds #-}
 {-# LANGUAGE DeriveGeneric #-}
 {-# LANGUAGE DeriveLift #-}
+{-# LANGUAGE DerivingStrategies #-}
 {-# LANGUAGE FlexibleInstances #-}
 {-# LANGUAGE GADTs #-}
+{-# LANGUAGE GeneralizedNewtypeDeriving #-}
 {-# LANGUAGE InstanceSigs #-}
 {-# LANGUAGE LambdaCase #-}
 {-# LANGUAGE OverloadedRecordDot #-}
@@ -13,50 +15,46 @@
 {-# LANGUAGE StandaloneDeriving #-}
 {-# LANGUAGE TypeApplications #-}
 {-# LANGUAGE TypeFamilies #-}
-{-# LANGUAGE DerivingStrategies #-}
-{-# LANGUAGE GeneralizedNewtypeDeriving #-}
 
 module Korigatachi.Types
-  ( AddressingMode (..)
-  , ASMArg (..)
-  , ASMBinOp
-  , ASMTag (..)
-  , ASMOp
-  , Assembly
-  , BaseRepresentation (..)
-  , Bin (..)
-  , Codegen (..)
-  , Env (..)
-  , Gukei (..)
-  , Hane
-  , InfixOp (..)
-  , Instruction (..)
-  , IntLike
-  , Katteyomi (..)
-  , Label (..)
-  , Length (..)
-  , LogLevel (..)
-  , Operand (..)
-  , ReferenceTag (..)
-  , Resolver (..)
-  , Shorthand (..)
-  , Statement (..)
-  , Statements (..)
-  , TextLike
-  , Token (..)
+  ( AddressingMode (..),
+    ASMArg (..),
+    ASMBinOp,
+    ASMTag (..),
+    ASMOp,
+    Assembly,
+    BaseRepresentation (..),
+    Bin (..),
+    Codegen (..),
+    Env (..),
+    Gukei (..),
+    Hane,
+    InfixOp (..),
+    Instruction (..),
+    IntLike,
+    Katteyomi (..),
+    Label (..),
+    Length (..),
+    LogLevel (..),
+    Operand (..),
+    ReferenceTag (..),
+    Resolver (..),
+    Shorthand (..),
+    Statement (..),
+    Statements (..),
+    TextLike,
+    Token (..),
   )
 where
-
-import Data.Word (Word16, Word32, Word8)
-import Language.Haskell.TH.Syntax (Lift)
-import Prelude hiding (break)
 
 import Data.ByteString qualified as BS
 import Data.Sequence qualified as Seq
 import Data.Text qualified as T
+import Data.Word (Word16, Word32, Word8)
 import GHC.Generics qualified as Generic
-
 import Korigatachi.Monad
+import Language.Haskell.TH.Syntax (Lift)
+import Prelude hiding (break)
 
 -- | An `Operand` represents an argument along with its addressing mode.
 data Operand
@@ -177,8 +175,8 @@ type Assembly a = Hane Statements Statements a
 
 -- | From the Japanese for "selfish reading". The data structure for the writer.
 data Katteyomi = Katteyomi
-  { logs :: T.Text
-  , codegen :: T.Text
+  { logs :: T.Text,
+    codegen :: T.Text
   }
   deriving (Generic.Generic)
 
@@ -191,15 +189,15 @@ instance Monoid Katteyomi where
   mempty = Katteyomi "" ""
 
 -- | The list of Statement is constructed in order, so the O(1) append helps a ton.
-data Statements = Statements {statements :: Seq.Seq Statement}
+data Statements = Statements{statements :: Seq.Seq Statement}
   deriving (Show)
 
 data Resolver = Resolver
-  { resolverStatements :: Seq.Seq Statement
-  , resolverLabels :: Seq.Seq Label
-  , resolverCodegen :: Seq.Seq Codegen
-  , resolverProgramCounter :: Word16
-  , resolverPassCount :: Word
+  { resolverStatements :: Seq.Seq Statement,
+    resolverLabels :: Seq.Seq Label,
+    resolverCodegen :: Seq.Seq Codegen,
+    resolverProgramCounter :: Word16,
+    resolverPassCount :: Word
   }
   deriving (Show)
 
@@ -208,9 +206,9 @@ data Label
   deriving (Show, Eq)
 
 data Codegen = Codegen
-  { indentation :: Word
-  , comment :: Maybe T.Text
-  , content :: T.Text
+  { indentation :: Word,
+    comment :: Maybe T.Text,
+    content :: T.Text
   }
   deriving (Show)
 
@@ -219,8 +217,8 @@ data Bin = Bin
   deriving (Show)
 
 data Env = Env
-  { logLevel :: LogLevel
-  , maxROMSize :: Int
+  { logLevel :: LogLevel,
+    maxROMSize :: Int
   }
 
 data LogLevel = Test | Info | Note | Warn | Crit
@@ -286,7 +284,6 @@ type ASMOp = forall a b. (Gukei a, Gukei b) => ASMArg a -> ASMArg b -> ASMArg (A
 
 data Token = LabelToken T.Text | InfixOpToken InfixOp | WordToken Word
 
-
 data InfixOp = Add | Subtract | Multiply | ShiftLeft | ShiftRight
 
 instance Show InfixOp where
@@ -297,12 +294,12 @@ instance Show InfixOp where
   show ShiftRight = ">>"
 
 data Instruction = Instruction
-  { shorthand :: Shorthand
-  , addressingMode :: AddressingMode
-  , opcode :: Word8
-  , bytes :: Int
-  , cycles :: Int
-  , description :: T.Text
+  { shorthand :: Shorthand,
+    addressingMode :: AddressingMode,
+    opcode :: Word8,
+    bytes :: Int,
+    cycles :: Int,
+    description :: T.Text
   }
   deriving (Show)
 

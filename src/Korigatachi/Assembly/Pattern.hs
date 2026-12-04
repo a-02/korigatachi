@@ -8,7 +8,6 @@ module Korigatachi.Assembly.Pattern where
 
 import Korigatachi.Assembly.Control (val)
 import Korigatachi.Assembly.Rebind
-
 import Korigatachi.Types qualified as K
 
 -- TIA Registers

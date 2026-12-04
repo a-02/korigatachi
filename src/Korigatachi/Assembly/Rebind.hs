@@ -1,10 +1,8 @@
 module Korigatachi.Assembly.Rebind where
 
-import Prelude as Prelude
-
 import Data.Text qualified as T
-
 import Korigatachi.Types (ASMArg (..), IntLike, TextLike)
+import Prelude as Prelude
 
 fromInteger :: Integer -> ASMArg IntLike
 fromInteger i
@@ -16,5 +14,5 @@ fromInteger i
 fromString :: String -> ASMArg TextLike
 fromString str = AAExpr (T.pack str)
 
-(==) :: Eq a => a -> a -> Bool
+(==) :: (Eq a) => a -> a -> Bool
 (==) = (Prelude.==)

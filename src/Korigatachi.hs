@@ -7,7 +7,6 @@ module Korigatachi where
 import Data.ByteString qualified as ByteString
 import Data.Sequence qualified as Seq
 import Data.Text qualified as T
-
 import Korigatachi.Bin qualified as K.Bin
 import Korigatachi.Monad qualified as K
 import Korigatachi.Resolve qualified as K.Resolve
