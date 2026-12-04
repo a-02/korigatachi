@@ -1,130 +1,123 @@
-cabal-version:      3.0
-name:               korigatachi
-version:            0.0.0
-synopsis:           eDSL targetting the Atari 2600
+cabal-version: 3.0
+name: korigatachi
+version: 0.0.0
+synopsis: eDSL targetting the Atari 2600
 -- description:
-license:            BSD-3-Clause
-license-file:       LICENSE
-author:             nks
-maintainer:         nks@9k.vc
-category:           Game
-build-type:         Simple
-extra-doc-files:    CHANGELOG.md
--- extra-source-files:
+license: BSD-3-Clause
+license-file: LICENSE
+author: nks
+maintainer: nks@9k.vc
+category: Game
+build-type: Simple
+extra-doc-files: CHANGELOG.md
 
+-- extra-source-files:
 common warnings
-    ghc-options: -Wdefault -fwrite-ide-info -haddock
-    -- -ddump-splices -dth-dec-file
+  ghc-options:
+    -Wall
+    -fwrite-ide-info
+    -haddock
+
+  -- -ddump-splices -dth-dec-file
 
 library
-    import:           warnings
+  import: warnings
+  exposed-modules:
+    Korigatachi
+    Korigatachi.Assembly.Control
+    Korigatachi.Assembly.Instruction
+    Korigatachi.Assembly.Pattern
+    Korigatachi.Assembly.Rebind
+    Korigatachi.Atari.Types
+    Korigatachi.Bin
+    Korigatachi.Control
+    Korigatachi.Monad
+    Korigatachi.Resolve
+    Korigatachi.Types
 
-    exposed-modules:
-        Korigatachi
-        Korigatachi.Assembly.Control
-        Korigatachi.Assembly.Instruction
-        Korigatachi.Assembly.Operand
-        Korigatachi.Assembly.Pattern
-        Korigatachi.Assembly.Rebind
-        Korigatachi.Atari.Types
-        Korigatachi.Bin
-        Korigatachi.Control
-        Korigatachi.Monad
-        Korigatachi.Resolve
-        Korigatachi.Resolve.Types
-        Korigatachi.Types
+  other-modules:
+    Korigatachi.Assembly.Control.Internal
+    Korigatachi.Assembly.Instruction.TH
+    Korigatachi.Assembly.Internal
+    Korigatachi.Atari.Model
+    Korigatachi.Resolve.Internal
 
-    other-modules:
-        Korigatachi.Atari.Model
-        Korigatachi.Assembly.Instruction.TH
-        Korigatachi.Assembly.Control.Internal
+  -- other-extensions:
+  build-depends:
+    attoparsec,
+    base,
+    bytestring,
+    containers,
+    finite-typelits,
+    haskell-src-exts,
+    haskell-src-meta,
+    optics,
+    pretty-show,
+    template-haskell,
+    text,
+    transformers,
+    vector-sized,
+    witherable,
 
-    -- other-extensions:
-
-    build-depends:
-        attoparsec,
-        base,
-        bytestring,
-        containers,
-        finite-typelits,
-        optics,
-        text,
-        template-haskell,
-        transformers,
-        vector-sized,
-        haskell-src-meta,
-        haskell-src-exts,
-        pretty-show
-
-    hs-source-dirs:   src
-
-    default-language: Haskell2010
-    default-extensions:
-        ImportQualifiedPost
-        
+  hs-source-dirs: src
+  default-language: Haskell2010
+  default-extensions:
+    ImportQualifiedPost
 
 -- executable korigatachi
 --     import:           warnings
-
 --     main-is:          Main.hs
-
 --     default-extensions:
 --         ImportQualifiedPost
-
 --     build-depends:
 --         base,
 --         korigatachi
-
 --     hs-source-dirs:   app
-
 --     default-language: Haskell2010
-
 executable thinredline-example
-    import:           warnings
-    main-is:          examples/ThinRedLine.hs
-    default-extensions:
-        ImportQualifiedPost
-    build-depends:
-        base,
-        text,
-        korigatachi
-    default-language: Haskell2010
+  import: warnings
+  main-is: examples/ThinRedLine.hs
+  default-extensions:
+    ImportQualifiedPost
+
+  build-depends:
+    base,
+    korigatachi,
+    text,
+
+  default-language: Haskell2010
 
 executable clock-example
-    import:           warnings
-    main-is:          examples/Clock.hs
-    default-extensions:
-        ImportQualifiedPost
-    build-depends:
-        base,
-        text,
-        korigatachi
-    default-language: Haskell2010
+  import: warnings
+  main-is: examples/Clock.hs
+  default-extensions:
+    ImportQualifiedPost
+
+  build-depends:
+    base,
+    korigatachi,
+    text,
+
+  default-language: Haskell2010
 
 test-suite korigatachi-test
-    import:           warnings
-
-    default-language: Haskell2010
-
-    other-modules: Korigatachi.Test
-
-    type:             exitcode-stdio-1.0
-
-    hs-source-dirs:   test
-
-    main-is:          Main.hs
-
-    build-depends:
-        attoparsec,
-        base,
-        criterion,
-        tasty,
-        tasty-hunit,
-        tasty-golden,
-        tasty-smallcheck,
-        tasty-quickcheck,
-        tasty-program,
-        text,
-        bytestring,
-        containers,
-        korigatachi
+  import: warnings
+  default-language: Haskell2010
+  other-modules: Korigatachi.Test
+  type: exitcode-stdio-1.0
+  hs-source-dirs: test
+  main-is: Main.hs
+  build-depends:
+    attoparsec,
+    base,
+    bytestring,
+    containers,
+    criterion,
+    korigatachi,
+    tasty,
+    tasty-golden,
+    tasty-hunit,
+    tasty-program,
+    tasty-quickcheck,
+    tasty-smallcheck,
+    text,

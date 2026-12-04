@@ -7,18 +7,17 @@
 module Korigatachi.Assembly.Instruction.TH where
 
 import Data.Function ((&))
-import Data.List (intersect, nub, sort, sortBy)
+import Data.List (intersect, nub, sort)
 import Language.Haskell.TH
-import Language.Haskell.TH.Quote
+-- import Language.Haskell.TH.Quote
 import Language.Haskell.TH.Syntax (addModFinalizer, lift)
 
 import Data.Map qualified as Map
 import Data.Text qualified as T
 
 import Korigatachi.Assembly.Control qualified as K
-import Korigatachi.Assembly.Operand qualified as K
+import Korigatachi.Assembly.Internal qualified as K
 import Korigatachi.Atari.Model qualified as K
-import Korigatachi.Atari.Types qualified as K
 import Korigatachi.Control qualified as K
 import Korigatachi.Monad qualified as K
 import Korigatachi.Types qualified as K
@@ -26,17 +25,17 @@ import Korigatachi.Types qualified as K
 instructions :: Q [Dec]
 instructions = concat <$> traverse instructionSplice (Map.toList K.allInstructions)
 
-ram :: QuasiQuoter
-ram =
-  QuasiQuoter
-    { quoteExp = const $ fail "no"
-    , quotePat = const $ fail "nuh-uh"
-    , quoteType = const $ fail "nada"
-    , quoteDec = ramDecs
-    }
+-- ram :: QuasiQuoter
+-- ram =
+--   QuasiQuoter
+--     { quoteExp = const $ fail "no"
+--     , quotePat = const $ fail "nuh-uh"
+--     , quoteType = const $ fail "nada"
+--     , quoteDec = ramDecs
+--     }
 
-ramDecs :: String -> Q [Dec]
-ramDecs str = undefined -- Issue 6. A quasiquoter for local variables.
+-- ramDecs :: String -> Q [Dec]
+-- ramDecs str = undefined -- Issue 6. A quasiquoter for local variables.
 
 {- | Construct an ASM mnemonic from a shorthand and a list of valid instructions.
 This is an internal function, and should not be called by end users.

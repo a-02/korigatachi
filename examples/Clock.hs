@@ -16,7 +16,7 @@ import Korigatachi.Assembly.Control
 import Korigatachi.Assembly.Instruction
 import Korigatachi.Assembly.Pattern
 import Korigatachi.Monad qualified as K
-import Korigatachi.Types hiding (zero)
+import Korigatachi.Types as K
 import Korigatachi qualified as Korigatachi
 {--
 
@@ -96,17 +96,39 @@ clock = K.do
 
 -- RAM
 
+pattern TEMP :: K.ASMArg K.TextLike
 pattern TEMP = "$80"
+ 
+pattern SECS :: K.ASMArg K.TextLike
 pattern SECS = "$82"
+ 
+pattern MINS :: K.ASMArg K.TextLike
 pattern MINS = "$83"
+ 
+pattern HOURS :: K.ASMArg K.TextLike
 pattern HOURS = "$84"
+ 
+pattern JOYDEL :: K.ASMArg K.TextLike
 pattern JOYDEL = "$85"
+ 
+pattern JOY1ST :: K.ASMArg K.TextLike
 pattern JOY1ST = "$86"
+ 
+pattern SPRITEA :: K.ASMArg K.TextLike
 pattern SPRITEA = "$87"
+ 
+pattern SPRITEB :: K.ASMArg K.TextLike
 pattern SPRITEB = "$8F"
+ 
+pattern RMINS :: K.ASMArg K.TextLike
 pattern RMINS = "$97"
+ 
+pattern RHOURS :: K.ASMArg K.TextLike
 pattern RHOURS = "$98"
+ 
+pattern FRAMES :: K.ASMArg K.TextLike
 pattern FRAMES = "$99"
+ 
 
 start :: Assembly ()
 start = K.do

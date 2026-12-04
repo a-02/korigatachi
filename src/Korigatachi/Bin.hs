@@ -18,9 +18,8 @@ import Prelude hiding (and, read)
 
 import Data.ByteString qualified as BS
 import Data.Map.Strict qualified as Map
-import Data.Text qualified as T
 
-import Korigatachi.Assembly.Operand qualified as K
+import Korigatachi.Assembly.Internal qualified as K
 import Korigatachi.Atari.Model qualified as K
 import Korigatachi.Control qualified as K
 import Korigatachi.Monad qualified as K

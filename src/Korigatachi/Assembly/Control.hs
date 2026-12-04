@@ -6,8 +6,6 @@
 {-# LANGUAGE ScopedTypeVariables #-}
 {-# LANGUAGE TypeApplications #-}
 
-{- HLINT ignore "Use $>" -}
-
 module Korigatachi.Assembly.Control where
 
 import Prelude hiding (and, read)
@@ -15,7 +13,7 @@ import Prelude hiding (and, read)
 import Data.Sequence qualified as Seq
 
 import Korigatachi.Assembly.Control.Internal qualified as K
-import Korigatachi.Assembly.Operand qualified as K
+import Korigatachi.Assembly.Internal qualified as K
 import Korigatachi.Control qualified as K
 import Korigatachi.Monad qualified as K
 import Korigatachi.Types qualified as K
@@ -54,7 +52,7 @@ NOTE: Setting the org to any value below 0x1000 is unadvised and should be avoid
 All labels are expected to be 16-bit and are resolved with 16-bit addressing modes.
 If you need to specify an 8-bit value to refer to when writing your assembly, use `val` instead.
 -}
-org :: K.ASMArg a -> K.Assembly ()
+org :: K.ASMArg K.IntLike -> K.Assembly ()
 org = \case
   K.AAByte b -> K.do
     K.log K.Note (K.orgUndersizeWarning b)
@@ -66,11 +64,11 @@ org = \case
     | abs i < 2 ^ (16 :: Integer) -> org (K.AAWord $ fromIntegral i)
     | abs i < 2 ^ (32 :: Integer) -> org (K.AALong $ fromIntegral i)
     | otherwise -> org (K.AALong $ fromIntegral i)
-  K.AAExpr _ -> undefined
 
--- Write one or more 16-bit unsigned values to the program.
--- Calling this with oversized values (32-bit, unbounded Integers) will lead to
--- multiple words being written to the program.
+{- | Write one or more 16-bit unsigned values to the program.
+Calling this with oversized values (32-bit, unbounded Integers) will lead to
+multiple words being written to the program.
+-}
 word :: K.ASMArg a -> K.Assembly ()
 word = \case
   K.AAByte b -> K.do
@@ -88,11 +86,12 @@ word = \case
     | abs i < 2 ^ (16 :: Integer) -> word (K.AAWord $ fromIntegral i)
     | abs i < 2 ^ (32 :: Integer) -> word (K.AALong $ fromIntegral i)
     | otherwise -> org (K.AALong $ fromIntegral i)
-  K.AAExpr _ -> undefined
+  K.AAExpr e -> append $ K.Reference e K.RefWord
 
--- Write one or more 8-bit unsigned values to the program.
--- Calling this with oversized values (16-bit, 32-bit, unbounded Integers) will lead to
--- multiple bytes being written to the program.
+{- | Write one or more 8-bit unsigned values to the program.
+Calling this with oversized values (16-bit, 32-bit, unbounded Integers) will lead to
+multiple bytes being written to the program.
+-}
 byte :: K.ASMArg a -> K.Assembly ()
 byte = \case
   K.AAByte b ->
@@ -112,7 +111,7 @@ byte = \case
     | abs i < 2 ^ (16 :: Integer) -> word (K.AAWord $ fromIntegral i)
     | abs i < 2 ^ (32 :: Integer) -> word (K.AALong $ fromIntegral i)
     | otherwise -> org (K.AALong $ fromIntegral i)
-  K.AAExpr _ -> undefined
+  K.AAExpr e -> append $ K.Reference e K.RefByte
 
 -- | Write a 32-bit unsigned value to the program.
 long :: K.ASMArg a -> K.Assembly ()
@@ -125,7 +124,7 @@ long = \case
     append $ K.Long l
   K.AAInt i ->
     append $ K.Long (fromIntegral i)
-  K.AAExpr _ -> undefined
+  K.AAExpr e -> append $ K.Reference e K.RefLong
 
 {- | A `label` is used to give a textual name to a certain location within the assembly program.
 You can then use these labels to refer to specific portions of the code.

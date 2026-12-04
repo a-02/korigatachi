@@ -10,14 +10,12 @@
 module Korigatachi.Atari.Types where
 
 import Data.Word (Word16, Word8)
-import Language.Haskell.TH.Syntax (Lift)
+-- import Language.Haskell.TH.Syntax (Lift)
 import Prelude hiding (break)
 
 import Data.Text qualified as T
 import Data.Vector.Sized qualified as Sized
 import GHC.Generics qualified as Generic
-
-import Korigatachi.Types
 
 data Atari = Atari
   { ram :: Memory

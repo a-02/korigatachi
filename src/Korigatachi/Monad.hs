@@ -38,6 +38,10 @@ instance (Monad m, Monoid w) => Applicative (RWIT r w m i i) where
   pure :: a -> RWIT r w m i i a
   pure = ixpure
 
+instance (Applicative m, Monad m, Monoid w) => Monad (RWIT r w m i i) where
+  (>>=) :: (Applicative m, Monad m, Monoid w) => RWIT r w m i i a -> (a -> RWIT r w m i i b) -> RWIT r w m i i b
+  (>>=) = ixbind
+
 class (forall i j. Functor (f i j)) => IndexedApplicative f where
   ixpure :: a -> f i i a
   ixap :: f i j (a -> b) -> f j k a -> f i k b

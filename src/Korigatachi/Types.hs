@@ -13,6 +13,8 @@
 {-# LANGUAGE StandaloneDeriving #-}
 {-# LANGUAGE TypeApplications #-}
 {-# LANGUAGE TypeFamilies #-}
+{-# LANGUAGE DerivingStrategies #-}
+{-# LANGUAGE GeneralizedNewtypeDeriving #-}
 
 module Korigatachi.Types
   ( AddressingMode (..)
@@ -23,21 +25,25 @@ module Korigatachi.Types
   , Assembly
   , BaseRepresentation (..)
   , Bin (..)
+  , Codegen (..)
   , Env (..)
   , Gukei (..)
   , Hane
+  , InfixOp (..)
   , Instruction (..)
   , IntLike
   , Katteyomi (..)
+  , Label (..)
   , Length (..)
   , LogLevel (..)
   , Operand (..)
+  , ReferenceTag (..)
   , Resolver (..)
   , Shorthand (..)
   , Statement (..)
   , Statements (..)
   , TextLike
-  , module Resolve.Types.Export
+  , Token (..)
   )
 where
 
@@ -51,26 +57,44 @@ import Data.Text qualified as T
 import GHC.Generics qualified as Generic
 
 import Korigatachi.Monad
-import Korigatachi.Resolve.Types as Resolve.Types.Export
 
--- | An `Operand` represents an argument along with its addressing mode..
+-- | An `Operand` represents an argument along with its addressing mode.
 data Operand
-  = Accumulator
-  | Implied
-  | Immediate Word8
-  | IndirectX Word8
-  | IndirectY Word8
-  | Relative Word8
-  | ZeroPage Word8
-  | ZeroPageX Word8
-  | ZeroPageY Word8
-  | Absolute Word8 Word8
-  | AbsoluteX Word8 Word8
-  | AbsoluteY Word8 Word8
-  | Indirect Word8 Word8
-  | Unresolved T.Text
+  = {- | Use the accumulator as an operand. This is only used by the single byte instructions
+    `asl`, `rol`, `lsr`, and `ror`. Only an argument of `"A"` can be interpreted as this addressing mode.
+    -}
+    Accumulator
+  | -- | Implied argument, all instructions that don't take an operand (`txa`, `dex`, etc.) use this addressing mode.
+    Implied
+  | -- | The operand is byte `BB`.
+    Immediate Word8
+  | -- | X-indexed indirect addressing. acts on the contents of word at address (`LL + X`, `LL + X + 1`), incremented without carry.
+    IndirectX Word8
+  | -- | Indirect addressing, Y-indexed. acts on the contents of word at address (`LL`, `LL + 1`), incremented by Y with carry.
+    IndirectY Word8
+  | -- | The operand is the current program counter + the argument as a signed offset.
+    Relative Word8
+  | -- | The operand is the byte at zeropage address `LL`.
+    ZeroPage Word8
+  | -- | The operand is the byte at zeropage address `LL`, incremented by X without carry.
+    ZeroPageX Word8
+  | -- | The operand is the byte at zeropage address `LL`, incremented by Y without carry.
+    ZeroPageY Word8
+  | -- | The operand is address $HHLL.
+    Absolute Word8 Word8
+  | -- | The operand is address $HHLL, incremented by X with carry.
+    AbsoluteX Word8 Word8
+  | -- | The operand is address $HHLL, incremented by Y with carry.
+    AbsoluteY Word8 Word8
+  | -- | The operand is the contents of word at address $HHLL.
+    Indirect Word8 Word8
+  | -- | The operand is an expression that has yet to be resolved by the assembler.
+    Unresolved T.Text
   deriving (Eq, Ord, Show)
 
+{- | An `AddressingMode` specifies how an argument should be used within the context of the assembler.
+| For relevant documentation on what each AddressingMode does, see `Operand`.
+-}
 data AddressingMode
   = AMAccumulator
   | AMImplied
@@ -123,22 +147,24 @@ instance Show AddressingMode where
     AMImmediate -> "Immediate"
     AMImplied -> "Implied"
     AMAccumulator -> "Accumulator"
+    AMUnresolved -> "Unresolved"
 
 -- | A statement is a single line of assembly.
 data Statement
-  = Local Word T.Text
-  | Org Word16
-  | Long Word32
-  | Word Word16
-  | Byte Word8
-  | Pointer Length LabelAddressing T.Text
-  | Processor T.Text
+  = Processor T.Text
   | Include T.Text
+  | Byte Word8
+  | Word Word16
+  | Long Word32
   | TopLevelLabel T.Text
   | Instruct Shorthand Operand
-  | Malformed T.Text
+  | Org Word16
+  | Reference T.Text ReferenceTag
   | Val T.Text Word
+  | Malformed T.Text
   deriving (Show)
+
+data ReferenceTag = RefByte | RefWord | RefLong deriving (Show, Eq)
 
 -- | There is death in the Hane.
 type Hane start end return = RWIT Env Katteyomi IO start end return
@@ -170,9 +196,21 @@ data Statements = Statements {statements :: Seq.Seq Statement}
 
 data Resolver = Resolver
   { resolverStatements :: Seq.Seq Statement
-  , resolverLabels :: Seq.Seq (Word16, T.Text)
-  , resolverCodegen :: Seq.Seq T.Text
+  , resolverLabels :: Seq.Seq Label
+  , resolverCodegen :: Seq.Seq Codegen
   , resolverProgramCounter :: Word16
+  , resolverPassCount :: Word
+  }
+  deriving (Show)
+
+data Label
+  = Label T.Text Word16
+  deriving (Show, Eq)
+
+data Codegen = Codegen
+  { indentation :: Word
+  , comment :: Maybe T.Text
+  , content :: T.Text
   }
   deriving (Show)
 
@@ -182,6 +220,7 @@ data Bin = Bin
 
 data Env = Env
   { logLevel :: LogLevel
+  , maxROMSize :: Int
   }
 
 data LogLevel = Test | Info | Note | Warn | Crit
@@ -199,7 +238,10 @@ data BaseRepresentation = Binary | Octal | Decimal | Hexadecimal
 
 data Length = DCByte | DCWord | DCLong deriving (Show)
 
+-- | Unconstructable. Used to show that an ASMArg looks like an integer.
 data IntLike
+
+-- | Unconstructable. Used to show that an ASMArg looks like some text.
 data TextLike
 
 data ASMTag tag where
@@ -218,6 +260,9 @@ instance Gukei TextLike where
   gukei :: ASMTag TextLike
   gukei = TextTag
 
+{- | A type family for adding text and numbers together.
+What do you mean "why would you do that"?
+-}
 type family ASMBinOp a b where
   ASMBinOp IntLike IntLike = IntLike
   ASMBinOp IntLike TextLike = TextLike
@@ -239,6 +284,18 @@ instance Semigroup (ASMArg TextLike) where
 
 type ASMOp = forall a b. (Gukei a, Gukei b) => ASMArg a -> ASMArg b -> ASMArg (ASMBinOp a b)
 
+data Token = LabelToken T.Text | InfixOpToken InfixOp | WordToken Word
+
+
+data InfixOp = Add | Subtract | Multiply | ShiftLeft | ShiftRight
+
+instance Show InfixOp where
+  show Add = "+"
+  show Subtract = "-"
+  show Multiply = "*"
+  show ShiftLeft = "<<"
+  show ShiftRight = ">>"
+
 data Instruction = Instruction
   { shorthand :: Shorthand
   , addressingMode :: AddressingMode
@@ -249,6 +306,7 @@ data Instruction = Instruction
   }
   deriving (Show)
 
+-- | Mnemomnic shorthand. Contains all commonly recognized legal and illegal instructions.
 data Shorthand
   = ADC
   | ANC

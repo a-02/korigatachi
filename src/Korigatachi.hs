@@ -36,4 +36,4 @@ assemble asm = do
   pure bs
 
 standardEnv :: K.Env
-standardEnv = K.Env K.Warn
+standardEnv = K.Env K.Warn 65535
